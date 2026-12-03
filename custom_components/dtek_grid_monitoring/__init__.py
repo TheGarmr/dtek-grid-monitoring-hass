@@ -39,6 +39,7 @@ from .const import RELAY_GRACE_PERIOD
 from .coordinator import DtekOutageCoordinator
 from .coordinator import DtekScheduleCoordinator
 from .dtek import DtekClient
+from .dtek import DtekCookieJar
 from .dtek import normalize_houses
 
 _LOGGER = logging.getLogger(__name__)
@@ -68,7 +69,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: DtekConfigEntry) -> bool
     options = entry.options
 
     houses = normalize_houses(None, data.get(CONF_HOUSES) or [])
-    session = async_create_clientsession(hass)
+    session = async_create_clientsession(hass, cookie_jar=DtekCookieJar())
     client = DtekClient(session, data[CONF_BASE_URL])
 
     coordinator = DtekOutageCoordinator(

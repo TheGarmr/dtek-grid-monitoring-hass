@@ -25,6 +25,7 @@ _CSRF_META_RE = re.compile(
 _DTEK_DATE_RE = re.compile(r"^(\d{2}):(\d{2})\s+(\d{2})\.(\d{2})\.(\d{4})$")
 _STREETS_RE = re.compile(r"DisconSchedule\.streets\s*=\s*(?=\{)")
 _APOSTROPHES = str.maketrans(dict.fromkeys("’ʼ‘′`", "'"))
+_BOT_PROTECTION_COOKIES = ("visid_incap_", "incap_ses_", "nlbi_")
 
 
 class DtekError(Exception):
@@ -170,6 +171,21 @@ def check_is_scheduled(info: dict[str, Any] | None, house: str) -> bool:
         return True
     sub_type = entry.get("sub_type") or ""
     return any(p.lower() in sub_type.lower() for p in SCHEDULED_SUB_TYPES)
+
+
+class DtekCookieJar(aiohttp.CookieJar):
+    """Cookie jar that never sends the site's bot protection cookies back.
+
+    Once the Incapsula visitor cookies are echoed, the site answers further
+    requests with a JavaScript challenge (HTTP 403).
+    """
+
+    def filter_cookies(self, request_url: Any) -> Any:
+        """Return the cookies for a request without bot protection cookies."""
+        cookies = super().filter_cookies(request_url)
+        for name in [n for n in cookies if n.startswith(_BOT_PROTECTION_COOKIES)]:
+            del cookies[name]
+        return cookies
 
 
 class DtekClient:
