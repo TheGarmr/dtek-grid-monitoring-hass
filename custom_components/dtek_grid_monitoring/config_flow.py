@@ -11,7 +11,6 @@ from homeassistant.config_entries import ConfigFlow
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.config_entries import OptionsFlow
 from homeassistant.core import callback
-from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.selector import EntitySelector
 from homeassistant.helpers.selector import EntitySelectorConfig
 from homeassistant.helpers.selector import NumberSelector
@@ -19,6 +18,8 @@ from homeassistant.helpers.selector import NumberSelectorConfig
 from homeassistant.helpers.selector import NumberSelectorMode
 from homeassistant.helpers.selector import TextSelector
 
+from .client_registry import async_acquire_client
+from .client_registry import async_release_client
 from .const import CONF_BASE_URL
 from .const import CONF_CITY
 from .const import CONF_HOUSES
@@ -39,8 +40,6 @@ from .const import DEFAULT_RELAY_OFF_STATE
 from .const import DEFAULT_SCHEDULE_MONITORING
 from .const import DEFAULT_SOURCE_ENTITY
 from .const import DOMAIN
-from .dtek import DtekClient
-from .dtek import DtekCookieJar
 from .dtek import DtekError
 
 _LOGGER = logging.getLogger(__name__)
@@ -181,17 +180,15 @@ class DtekConfigFlow(ConfigFlow, domain=DOMAIN):
         self, base_url: str, city: str, street: str
     ) -> str | None:
         """Return an error key if DTEK cannot be reached for the address."""
-        session = async_create_clientsession(
-            self.hass, auto_cleanup=False, cookie_jar=DtekCookieJar()
-        )
-        client = DtekClient(session, base_url.strip())
+        owner = f"flow_{self.flow_id}"
+        client = await async_acquire_client(self.hass, owner, base_url)
         try:
             await client.async_get_info(city.strip(), street.strip())
         except DtekError as err:
             _LOGGER.debug("Address validation failed: %s", err)
             return "cannot_connect"
         finally:
-            await session.close()
+            await async_release_client(self.hass, owner, base_url)
         return None
 
     @staticmethod

@@ -29,13 +29,17 @@ DEFAULT_INTERVAL: Final = 10
 DEFAULT_SCHEDULE_MONITORING: Final = False
 
 RELAY_GRACE_PERIOD: Final = timedelta(seconds=15)
-SCHEDULE_INTERVAL: Final = timedelta(minutes=15)
+SCHEDULE_INTERVAL: Final = timedelta(hours=1)
 
 DTEK_TIMEZONE: Final = "Europe/Kyiv"
 
 DTEK_AJAX_PATH: Final = "/ua/ajax"
 DTEK_METHOD_GET_HOME_NUM: Final = "getHomeNum"
 REQUEST_TIMEOUT: Final = timedelta(seconds=30)
+INFO_DEDUPE_WINDOW: Final = timedelta(seconds=30)
+SCHEDULE_INFO_MAX_AGE: Final = timedelta(minutes=7)
+BLOCK_BACKOFF_MIN: Final = timedelta(minutes=30)
+BLOCK_BACKOFF_MAX: Final = timedelta(hours=2)
 USER_AGENT: Final = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"

@@ -29,7 +29,8 @@ Assistant automations. Available in English, Ukrainian and Russian.
 
 | Platform        | Description                            |
 | --------------- | -------------------------------------- |
-| `binary_sensor` | On while an outage is being monitored. |
+| `binary_sensor` | Grid power: on when power is present, off during an outage. |
+| `button`        | Retry DTEK now: ends the pause after HTTP 403. |
 | `sensor`        | Reason, type, start, expected restoration and timestamps; optionally today's and tomorrow's outage schedule and the next scheduled outage. |
 
 ## How it works
@@ -62,7 +63,7 @@ it is still detected — including when a real outage follows a relay trip.
 ### Outage schedule monitoring
 
 Off by default. When **Monitor outage schedules** is enabled, the integration
-additionally asks DTEK every 15 minutes — regardless of the power state — for
+additionally asks DTEK every hour — regardless of the power state — for
 the hourly outage schedule (the table shown on the shutdowns page). It reads
 the schedule group(s) of your house from the same `getHomeNum` response,
 exposes today's and tomorrow's outage windows and the start of the next
@@ -103,7 +104,7 @@ DTEK Grid Monitoring**. You will be asked for:
 | State meaning "no power" | Source-sensor state that triggers monitoring | `off` |
 | Voltage relay | Optional switch of a voltage relay between the grid and the inverter | — |
 | Relay state meaning "tripped" | Relay state that means it cut the grid off itself | `off` |
-| Monitor outage schedules | Poll the hourly outage schedule every 15 minutes | off |
+| Monitor outage schedules | Poll the hourly outage schedule every hour | off |
 
 City and street are matched against DTEK's own list, so the apostrophe style
 (`'` vs `’`), letter case and extra spaces do not matter; the type prefix
@@ -122,7 +123,8 @@ Each configured address creates a device with:
 | Entity | Type | Meaning |
 | --- | --- | --- |
 | Grid power | binary_sensor (`power`) | **On = power present, Off = outage.** The simple "is there light" indicator, and the cleanest thing to trigger automations on. |
-| Power status | sensor (enum) | `power_on` / `outage_no_info` / `outage_with_info` — same idea, but also tells you whether DTEK has data yet |
+| DTEK data | sensor (enum) | `power_on` / `outage_no_info` / `outage_with_info` — whether DTEK already has data about the current outage |
+| Retry DTEK now | button (configuration) | When DTEK answers HTTP 403, the integration pauses its requests: 30 minutes, then 1 hour, then 2 hours at most. Pressing ends the pause and asks DTEK right away; another 403 starts the next pause |
 | Outage reason | sensor | DTEK `sub_type` text |
 | Outage type | sensor (enum) | `planned` / `scheduled` / `emergency` / `unknown` |
 | Outage start | sensor (timestamp) | DTEK outage start |
@@ -131,7 +133,7 @@ Each configured address creates a device with:
 | Last checked | sensor (timestamp) | Last poll by the integration (disabled by default) |
 | Schedule today | sensor (enum) | `scheduled` / `no_outages` / `not_published` — whether DTEK scheduled outages for today. Only with schedule monitoring enabled |
 | Schedule tomorrow | sensor (enum) | The same for tomorrow |
-| Next scheduled outage | sensor (timestamp) | Start of the nearest scheduled outage that has not begun yet, across all groups of the house. Attributes: `end`, `summary` (e.g. `20:00–01:00`), `group`, `name`, `type`. Windows that continue past midnight count as one outage. Moves on to the following outage at the next check, up to 15 minutes after the current one starts |
+| Next scheduled outage | sensor (timestamp) | Start of the nearest scheduled outage that has not begun yet, across all groups of the house. Attributes: `end`, `summary` (e.g. `20:00–01:00`), `group`, `name`, `type`. Windows that continue past midnight count as one outage. Moves on to the following outage at the next check, up to an hour after the current one starts |
 
 The schedule sensors carry these attributes:
 

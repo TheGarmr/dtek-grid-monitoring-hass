@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 
-import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.const import STATE_UNAVAILABLE
@@ -14,7 +13,6 @@ from homeassistant.core import callback
 from homeassistant.core import CALLBACK_TYPE
 from homeassistant.core import Event
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.event import async_track_state_change_event
 
@@ -36,15 +34,16 @@ from .const import DEFAULT_POWER_OFF_STATE
 from .const import DEFAULT_RELAY_OFF_STATE
 from .const import DEFAULT_SCHEDULE_MONITORING
 from .const import RELAY_GRACE_PERIOD
+from .client_registry import async_acquire_client
+from .client_registry import async_release_client
 from .coordinator import DtekOutageCoordinator
 from .coordinator import DtekScheduleCoordinator
 from .dtek import DtekClient
-from .dtek import DtekCookieJar
 from .dtek import normalize_houses
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
 
 _IGNORED_STATES = {STATE_UNAVAILABLE, STATE_UNKNOWN, None}
 
@@ -53,11 +52,11 @@ _IGNORED_STATES = {STATE_UNAVAILABLE, STATE_UNKNOWN, None}
 class DtekRuntimeData:
     """Runtime objects stored on the config entry."""
 
+    client: DtekClient
     coordinator: DtekOutageCoordinator
     schedule_coordinator: DtekScheduleCoordinator | None
     source_entity: str
     power_off_state: str
-    session: aiohttp.ClientSession
 
 
 type DtekConfigEntry = ConfigEntry[DtekRuntimeData]
@@ -69,8 +68,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: DtekConfigEntry) -> bool
     options = entry.options
 
     houses = normalize_houses(None, data.get(CONF_HOUSES) or [])
-    session = async_create_clientsession(hass, cookie_jar=DtekCookieJar())
-    client = DtekClient(session, data[CONF_BASE_URL])
+    base_url = data[CONF_BASE_URL]
+    client = await async_acquire_client(hass, entry.entry_id, base_url)
+    entry.async_on_unload(lambda: async_release_client(hass, entry.entry_id, base_url))
 
     coordinator = DtekOutageCoordinator(
         hass,
@@ -102,13 +102,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: DtekConfigEntry) -> bool
     relay_off_state = options.get(CONF_RELAY_OFF_STATE, DEFAULT_RELAY_OFF_STATE)
 
     entry.runtime_data = DtekRuntimeData(
+        client=client,
         coordinator=coordinator,
         schedule_coordinator=schedule_coordinator,
         source_entity=source_entity,
         power_off_state=power_off_state,
-        session=session,
     )
-    entry.async_on_unload(session.close)
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

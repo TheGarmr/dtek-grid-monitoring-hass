@@ -11,7 +11,8 @@ address and reports when it appears or changes.
 
 | Platform        | Description                                            |
 | --------------- | ------------------------------------------------------ |
-| `binary_sensor` | On while an outage is being monitored.                 |
+| `binary_sensor` | Grid power: on when power is present, off during an outage. |
+| `button`        | Retry DTEK now: ends the pause after HTTP 403.         |
 | `sensor`        | Reason, type, start, expected restoration, timestamps, optional outage schedule. |
 
 ![example][exampleimg]

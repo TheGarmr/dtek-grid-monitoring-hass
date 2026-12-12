@@ -32,6 +32,7 @@ from .const import OUTAGE_TYPE_PLANNED
 from .const import SCHEDULE_DAY_LATER
 from .const import SCHEDULE_DAY_TODAY
 from .const import SCHEDULE_DAY_TOMORROW
+from .const import SCHEDULE_INFO_MAX_AGE
 from .const import SCHEDULE_INTERVAL
 from .const import STATUS_OUTAGE_NO_INFO
 from .const import STATUS_OUTAGE_WITH_INFO
@@ -322,7 +323,9 @@ class DtekScheduleCoordinator(DataUpdateCoordinator[ScheduleSnapshot | None]):
     async def _async_update_data(self) -> ScheduleSnapshot:
         """Fetch the schedule and report days that appeared or changed."""
         try:
-            info = await self._client.async_get_info(self.city, self.street)
+            info = await self._client.async_get_info(
+                self.city, self.street, max_age=SCHEDULE_INFO_MAX_AGE
+            )
         except DtekError as err:
             raise UpdateFailed(str(err)) from err
 
